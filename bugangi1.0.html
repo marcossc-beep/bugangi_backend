@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS Dojo AI - Mestre do Código</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --error: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --code-bg: #1e1e1e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            background-color: var(--card);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+        }
+
+        h1 { font-size: 1.8rem; margin: 0; color: var(--primary-dark); letter-spacing: -0.5px; }
+        h2 { font-size: 1.4rem; margin-top: 0; color: #334155; }
+        
+        small { color: #64748b; font-size: 0.9rem; }
+
+        .level-badge {
+            background: var(--primary);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.3);
+        }
+
+        .topics-container {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .topic-tag {
+            background-color: #f1f5f9;
+            color: #475569;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid #e2e8f0;
+            text-transform: uppercase;
+        }
+
+        .description {
+            background-color: #f8fafc;
+            border-left: 5px solid var(--primary);
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .description code {
+            background-color: #e2e8f0;
+            padding: 2px 5px;
+            border-radius: 4px;
+            color: #d63384;
+            font-family: 'Courier New', monospace;
+        }
+
+        textarea {
+            width: 100%;
+            height: 300px;
+            padding: 15px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background-color: var(--code-bg);
+            color: #e2e8f0;
+            box-sizing: border-box;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        button:hover { background-color: var(--primary-dark); transform: translateY(-1px); }
+        button:active { transform: translateY(0); }
+        button:disabled { background-color: #94a3b8; cursor: not-allowed; transform: none; }
+
+        .reset-btn {
+            background: transparent;
+            border: 1px solid #cbd5e1;
+            color: #64748b;
+            box-shadow: none;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+        .reset-btn:hover { background: #f1f5f9; color: #334155; transform: none; }
+
+        #feedback {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .feedback-success { background-color: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; }
+        .feedback-error { background-color: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <header>
+        <div>
+            <h1>JS Dojo AI</h1>
+            <small>Validação de Código com Inteligência Artificial</small>
+        </div>
+        <div class="level-badge" id="levelDisplay">Carregando...</div>
+    </header>
+
+    <div id="gameArea">
+        <h2 id="taskTitle"></h2>
+        
+        <div class="topics-container" id="topicsArea">
+            </div>
+
+        <div class="description" id="taskDesc"></div>
+
+        <textarea id="codeEditor" spellcheck="false" placeholder="// Escreva seu código JavaScript aqui..."></textarea>
+        
+        <div class="btn-group">
+            <button onclick="verificarCodigo()" id="btnSubmit">🚀 Enviar para Correção</button>
+            <button onclick="resetarProgresso()" class="reset-btn">↺ Resetar Progresso</button>
+        </div>
+    </div>
+
+    <div id="feedback"></div>
+</div>
+
+<script>
+    // --- Currículo de Desafios (5 Níveis Conceituais divididos em 10 Etapas) ---
+    // Mantido idêntico ao original conforme solicitado
+    const desafios = [
+        // === NÍVEL 1: Básico & DOM ===
+        {
+            etapa: 1,
+            conceito: "Nível 1.1: Variáveis e Escopo",
+            topicos: ["var vs let/const", "Escopo Global", "Escopo de Função"],
+            desc: `
+                <p>Vamos testar seu entendimento sobre escopos. O JavaScript possui escopo global e escopo de função.</p>
+                <ul>
+                    <li>Declare uma variável global chamada <code>usuario</code> com o valor "Visitante".</li>
+                    <li>Crie uma função chamada <code>login</code>.</li>
+                    <li>Dentro da função, declare uma variável local chamada <code>token</code> com valor "12345".</li>
+                    <li>Ainda dentro da função, altere o valor da variável global <code>usuario</code> para "Admin".</li>
+                    <li>Use <code>console.log</code> para mostrar o token dentro da função.</li>
+                </ul>
+            `
+        },
+        {
+            etapa: 2,
+            conceito: "Nível 1.2: DOM Input & Timers",
+            topicos: ["getElementById", "value", "setTimeout", "alert"],
+            desc: `
+                <p>Agora vamos interagir com a página e tempo.</p>
+                <p>Imagine que existe um input no HTML com id <code>"busca"</code>.</p>
+                <ul>
+                    <li>Crie uma função chamada <code>processarBusca</code>.</li>
+                    <li>Dentro dela, pegue o valor do input (use <code>document.getElementById</code>).</li>
+                    <li>Use <code>setTimeout</code> para que, após 2 segundos, exiba um <code>alert</code> com o texto: "Buscando por: " + o valor digitado.</li>
+                </ul>
+            `
+        },
+
+        // === NÍVEL 2: Funções & Lógica ===
+        {
+            etapa: 3,
+            conceito: "Nível 2.1: Funções e Retornos",
+            topicos: ["Parâmetros", "Return", "Funções"],
+            desc: `
+                <p>Crie uma função chamada <code>calcularFrete</code> que recebe dois parâmetros: <code>valorProduto</code> e <code>membroPrime</code> (booleano).</p>
+                <ul>
+                    <li>Se <code>membroPrime</code> for verdadeiro, a função deve retornar 0.</li>
+                    <li>Se não for, calcule 10% do valor do produto e retorne esse valor.</li>
+                    <li>Não use console.log, use <code>return</code>.</li>
+                </ul>
+            `
+        },
+        {
+            etapa: 4,
+            conceito: "Nível 2.2: Controle de Fluxo Avançado",
+            topicos: ["Switch Case", "Operadores Lógicos", "&& || !"],
+            desc: `
+                <p>Crie uma função chamada <code>verificarAcesso</code> que recebe uma string <code>cargo</code> e um booleano <code>ativo</code>.</p>
+                <p>Use uma estrutura <strong>switch case</strong> para validar o cargo:</p>
+                <ul>
+                    <li>Casos "Gerente" ou "Coordenador": Retorne "Acesso Total" (mas APENAS se <code>ativo</code> for true).</li>
+                    <li>Caso "Estagiario": Retorne "Acesso Limitado" (independente de estar ativo).</li>
+                    <li>Padrão (default): Retorne "Acesso Negado".</li>
+                </ul>
+            `
+        },
+
+        // === NÍVEL 3: Loops & Arrays ===
+        {
+            etapa: 5,
+            conceito: "Nível 3.1: High Order Functions",
+            topicos: ["Map", "Filter", "Arrow Functions"],
+            desc: `
+                <p>Dado o array de preços: <code>const precos = [10, 25, 60, 200];</code></p>
+                <ul>
+                    <li>Use o método <code>.filter()</code> para criar um array apenas com preços acima de 50.</li>
+                    <li>Em seguida, use o método <code>.map()</code> nesse novo array para adicionar um texto "R$ " na frente de cada valor.</li>
+                    <li>Armazene o resultado final na variável <code>resultado</code>.</li>
+                </ul>
+            `
+        },
+        {
+            etapa: 6,
+            conceito: "Nível 3.2: Algoritmo de Unicidade",
+            topicos: ["Lógica de Array", "For/Find", "Validação"],
+            desc: `
+                <p>Este é um desafio de lógica comum. Você tem um array global <code>usuarios = [{email: "a@a.com"}, {email: "b@b.com"}]</code>.</p>
+                <p>Crie uma função <code>cadastrar(novoEmail)</code> que:</p>
+                <ol>
+                    <li>Verifique se esse email JÁ existe no array.</li>
+                    <li>Se existir, exiba um erro no console.</li>
+                    <li>Se NÃO existir, adicione um novo objeto ao array e exiba "Sucesso".</li>
+                </ol>
+            `
+        },
+
+        // === NÍVEL 4: Async, Fetch & DOM Avançado ===
+        {
+            etapa: 7,
+            conceito: "Nível 4.1: Fetch & Async/Await",
+            topicos: ["Async/Await", "Fetch API", "Try/Catch", "JSON"],
+            desc: `
+                <p>Crie uma função assíncrona chamada <code>buscarPiada</code> para consumir uma API.</p>
+                <ul>
+                    <li>Defina a URL: <code>"https://api.exemplo.com/piada"</code>.</li>
+                    <li>Use <code>await fetch()</code> para fazer uma requisição GET.</li>
+                    <li>Trate a resposta convertendo para JSON.</li>
+                    <li>Envolva tudo em um bloco <code>try/catch</code> para capturar erros de conexão.</li>
+                    <li>No catch, exiba o erro no console.</li>
+                </ul>
+            `
+        },
+        {
+            etapa: 8,
+            conceito: "Nível 4.2: Manipulação DOM e Reduce",
+            topicos: ["Reduce", "innerHTML", "Manipulação de Dados"],
+            desc: `
+                <p>Temos um array de vendas: <code>[{val: 10}, {val: 20}, {val: 30}]</code>.</p>
+                <ul>
+                    <li>Use o método <code>.reduce()</code> para somar o total de vendas.</li>
+                    <li>Selecione um elemento HTML com id <code>"resumo"</code>.</li>
+                    <li>Use <code>innerHTML</code> para inserir um parágrafo (<code>&lt;p&gt;</code>) dentro desse elemento contendo o valor total calculado.</li>
+                </ul>
+            `
+        },
+
+        // === NÍVEL 5: Estruturas de Dados & Algoritmos ===
+        {
+            etapa: 9,
+            conceito: "Nível 5.1: Estruturas de Dados (Pilha)",
+            topicos: ["Classe/Objeto", "Lógica LIFO", "Push/Pop"],
+            desc: `
+                <p>Implemente uma estrutura de dados do tipo <strong>Pilha (Stack)</strong> manualmente (sem usar apenas métodos de array soltos).</p>
+                <ul>
+                    <li>Crie uma classe ou função construtora chamada <code>Pilha</code>.</li>
+                    <li>Ela deve ter métodos: <code>empilhar(item)</code>, <code>desempilhar()</code> e <code>topo()</code>.</li>
+                    <li>Lembre-se: Pilha segue a lógica LIFO (Último a entrar, primeiro a sair).</li>
+                </ul>
+            `
+        },
+        {
+            etapa: 10,
+            conceito: "Nível 5.2: Algoritmo de Busca Binária",
+            topicos: ["Algoritmos", "While Loop", "Lógica Matemática"],
+            desc: `
+                <p>O Desafio Final! Implemente uma função de <strong>Busca Binária</strong>.</p>
+                <p>A função <code>buscaBinaria(arrayOrdenado, item)</code> deve retornar o índice do item ou -1 se não achar.</p>
+                <ul>
+                    <li>O algoritmo deve dividir o array ao meio repetidamente (usando <code>min</code>, <code>max</code> e <code>meio</code>).</li>
+                    <li>Não use <code>indexOf</code> ou <code>find</code>. Implemente a lógica do algoritmo usando <code>while</code>.</li>
+                </ul>
+            `
+        }
+    ];
+
+    // --- Estado da Aplicação ---
+    let etapaAtual = parseInt(localStorage.getItem('jsDojoLevel')) || 1;
+    
+    // --- Inicialização ---
+    window.onload = () => {
+        carregarDesafio();
+    };
+
+    function carregarDesafio() {
+        if (etapaAtual > desafios.length) {
+            finalizarJogo();
+            return;
+        }
+
+        const dados = desafios.find(d => d.etapa === etapaAtual);
+        
+        // Atualizar UI
+        document.getElementById('levelDisplay').innerText = `${dados.conceito}`;
+        document.getElementById('taskTitle').innerText = `Desafio ${etapaAtual}/${desafios.length}`;
+        document.getElementById('taskDesc').innerHTML = dados.desc;
+        
+        // Renderizar Tags
+        const topicsDiv = document.getElementById('topicsArea');
+        topicsDiv.innerHTML = dados.topicos.map(t => `<span class="topic-tag">${t}</span>`).join('');
+
+        document.getElementById('codeEditor').value = '';
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('btnSubmit').disabled = false;
+        document.getElementById('btnSubmit').innerText = "🚀 Enviar para Correção";
+    }
+
+    async function verificarCodigo() {
+        const userCode = document.getElementById('codeEditor').value;
+        const feedbackEl = document.getElementById('feedback');
+        const btn = document.getElementById('btnSubmit');
+
+        if (!userCode.trim()) {
+            mostrarFeedback(false, "O editor está vazio. Escreva seu código!");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerText = "🤖 Sensei Analisando...";
+        feedbackEl.style.display = 'none';
+
+        const desafioAtual = desafios.find(d => d.etapa === etapaAtual);
+
+        try {
+            // Agora chamamos nossa própria API em vez do Gemini direto
+            const response = await fetch('http://localhost:3000/api/validate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userCode: userCode,
+                    challengeContext: {
+                        title: desafioAtual.conceito,
+                        description: desafioAtual.desc, // Enviamos o HTML da descrição
+                        topics: desafioAtual.topicos
+                    }
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) throw new Error(result.error || "Erro de conexão com o servidor");
+
+            if (result.ok) {
+                mostrarFeedback(true, result.message);
+                // Avança de fase
+                setTimeout(() => {
+                    if(etapaAtual <= desafios.length) {
+                        etapaAtual++;
+                        localStorage.setItem('jsDojoLevel', etapaAtual);
+                        carregarDesafio();
+                    }
+                }, 4000); 
+            } else {
+                mostrarFeedback(false, result.message);
+            }
+
+        } catch (error) {
+            console.error(error);
+            mostrarFeedback(false, `Erro: ${error.message}. Verifique se o servidor (server.js) está rodando.`);
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "🚀 Enviar para Correção";
+        }
+    }
+
+    function mostrarFeedback(sucesso, mensagem) {
+        const el = document.getElementById('feedback');
+        el.style.display = 'block';
+        el.className = sucesso ? 'feedback-success' : 'feedback-error';
+        el.innerHTML = (sucesso ? "<strong>✅ Aprovado!</strong><br>" : "<strong>❌ Precisa Melhorar</strong><br>") + mensagem;
+    }
+
+    function finalizarJogo() {
+        document.getElementById('gameArea').innerHTML = `
+            <div style="text-align: center; padding: 50px;">
+                <h1 style="font-size: 3rem;">🏆</h1>
+                <h2 style="color: var(--success); font-size: 2rem;">Grão-Mestre JavaScript!</h2>
+                <p style="font-size: 1.1rem; color: #555;">Você dominou Pilhas, Filas, Algoritmos, DOM e Async/Await.</p>
+                <p>Seu código está pronto para o mundo real.</p>
+                <button onclick="resetarProgresso()" style="margin-top:20px;">Reiniciar Jornada</button>
+            </div>
+        `;
+        document.getElementById('levelDisplay').style.display = 'none';
+    }
+
+    function resetarProgresso() {
+        if(confirm("Deseja voltar para o Nível 1?")) {
+            localStorage.setItem('jsDojoLevel', 1);
+            etapaAtual = 1;
+            window.location.reload();
+        }
+    }
+</script>
+
+</body>
+</html>
